@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Edit Business - Somali Business Directory{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container" style="max-width: 800px;">
+        <h2 style="margin-bottom: 2rem;">Edit Business</h2>
+        <form method="POST" action="{{ url_for('edit_business', business_id=business.id) }}">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div class="form-group">
+                    <label class="form-label" for="name">Business Name</label>
+                    <input type="text" id="name" name="name" class="form-control" value="{{ business.name }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="category">Category</label>
+                    <select id="category" name="category" class="form-control" required>
+                        <option value="Restaurants" {% if business.category == 'Restaurants' %}selected{% endif %}>Restaurants</option>
+                        <option value="Hospitals" {% if business.category == 'Hospitals' %}selected{% endif %}>Hospitals</option>
+                        <option value="Schools" {% if business.category == 'Schools' %}selected{% endif %}>Schools (المدارس)</option>
+                        <option value="Shops" {% if business.category == 'Shops' %}selected{% endif %}>Shops</option>
+                        <option value="Hotels" {% if business.category == 'Hotels' %}selected{% endif %}>Hotels</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="description">Description</label>
+                <textarea id="description" name="description" class="form-control" rows="4" required>{{ business.description }}</textarea>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div class="form-group">
+                    <label class="form-label" for="phone">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" class="form-control" value="{{ business.phone or '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="email">Business Email</label>
+                    <input type="email" id="email" name="email" class="form-control" value="{{ business.email or '' }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="address">Address</label>
+                <input type="text" id="address" name="address" class="form-control" value="{{ business.address }}" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="image_url">Image URL</label>
+                <input type="url" id="image_url" name="image_url" class="form-control" value="{{ business.image_url or '' }}" placeholder="e.g. https://example.com/image.jpg">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Pin on Map</label>
+                <p style="font-size: 0.9rem; color: #666; margin-bottom: 0.5rem;">Click on the map to update the location</p>
+                <div id="edit-map" style="height: 300px; border-radius: 8px; border: 1px solid #ddd; z-index: 1;"></div>
+                <input type="hidden" id="lat" name="lat" value="{{ business.lat or '' }}">
+                <input type="hidden" id="lng" name="lng" value="{{ business.lng or '' }}">
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1; padding: 1rem;">Update Business</button>
+                <a href="{{ url_for('business_detail', business_id=business.id) }}" class="btn btn-outline" style="padding: 1rem; text-align: center;">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var existingLat = {{ business.lat if business.lat else '2.0469' }};
+        var existingLng = {{ business.lng if business.lng else '45.3182' }};
+        var zoomLevel = {% if business.lat and business.lng %}15{% else %}13{% endif %};
+
+        var map = L.map('edit-map').setView([existingLat, existingLng], zoomLevel);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        var marker;
+
+        {% if business.lat and business.lng %}
+        marker = L.marker([existingLat, existingLng]).addTo(map);
+        {% endif %}
+
+        map.on('click', function(e) {
+            if (marker) {
+                map.removeLayer(marker);
+            }
+            marker = L.marker(e.latlng).addTo(map);
+            document.getElementById('lat').value = e.latlng.lat;
+            document.getElementById('lng').value = e.latlng.lng;
+        });
+    });
+</script>
+{% endblock %}

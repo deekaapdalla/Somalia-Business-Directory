@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}{{ business.name }} - Somali Business Directory{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% if business.image_url %}
+    <img src="{{ business.image_url }}" alt="{{ business.name }}" class="detail-hero-img">
+    {% endif %}
+    
+    <div class="detail-header" {% if business.image_url %}style="margin-top: 0; padding-top: 4rem;"{% endif %}>
+        <span class="business-category">{{ business.category }}</span>
+        <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;">{{ business.name }}</h1>
+        <div style="display: flex; gap: 1rem; color: #666; font-size: 0.9rem; margin-bottom: 1rem;">
+            <span><i class="fa-solid fa-location-dot"></i> {{ business.address }}</span>
+            {% if business.phone %}<span><i class="fa-solid fa-phone"></i> {{ business.phone }}</span>{% endif %}
+            {% if business.email %}<span><i class="fa-solid fa-envelope"></i> {{ business.email }}</span>{% endif %}
+        </div>
+        <div class="stars" style="font-size: 1.2rem; margin-bottom: 1.5rem;">
+            {{ avg_rating }} <i class="fa-solid fa-star"></i> ({{ reviews|length }} reviews)
+        </div>
+        
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            {% if business.phone %}
+            <a href="https://wa.me/{{ business.phone | replace(' ', '') | replace('+', '') }}" target="_blank" class="btn btn-whatsapp"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+            <a href="tel:{{ business.phone }}" class="btn btn-call"><i class="fa-solid fa-phone"></i> Call Now</a>
+            {% endif %}
+            {% if business.email %}
+            <a href="mailto:{{ business.email }}" class="btn btn-email"><i class="fa-solid fa-envelope"></i> Email</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="detail-content">
+        <div class="detail-main">
+            <h2>About {{ business.name }}</h2>
+            <p style="margin-bottom: 2rem; font-size: 1.1rem; line-height: 1.8;">{{ business.description }}</p>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 3rem; margin-bottom: 1rem;">
+                <h2 style="margin: 0;">Services & Pricing</h2>
+                {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == business.owner_id) %}
+                <a href="{{ url_for('add_service', business_id=business.id) }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add Service</a>
+                {% endif %}
+            </div>
+            {% if business.services %}
+            <div class="review-card" style="padding: 0;">
+                {% for service in business.services %}
+                <div class="service-item">
+                    <span>{{ service.name }}</span>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        {% if service.price %}<span class="service-price">{{ service.price }}</span>{% endif %}
+                        {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == business.owner_id) %}
+                        <form method="POST" action="{{ url_for('delete_service', business_id=business.id, service_id=service.id) }}" style="margin: 0;" onsubmit="return confirm('Delete this service?');">
+                            <button type="submit" class="btn btn-danger" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: #666; margin-bottom: 2rem;">No services listed yet.</p>
+            {% endif %}
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 3rem; margin-bottom: 1rem;">
+                <h2 style="margin: 0;">Updates & Offers</h2>
+                {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == business.owner_id) %}
+                <a href="{{ url_for('add_post', business_id=business.id) }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add Post</a>
+                {% endif %}
+            </div>
+            {% if business.posts %}
+            <div style="margin-bottom: 2rem;">
+                {% for post in business.posts|sort(attribute='created_at', reverse=true) %}
+                <div class="post-card">
+                    <div style="display: flex; justify-content: space-between;">
+                        <h3 class="post-title">{{ post.title }}</h3>
+                        {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == business.owner_id) %}
+                        <form method="POST" action="{{ url_for('delete_post', business_id=business.id, post_id=post.id) }}" style="margin: 0;" onsubmit="return confirm('Delete this post?');">
+                            <button type="submit" class="btn btn-danger" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    <span style="font-size: 0.8rem; color: #888; display: block; margin-bottom: 0.5rem;">{{ post.created_at.strftime('%Y-%m-%d') }}</span>
+                    <p style="color: #555;">{{ post.content }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: #666; margin-bottom: 2rem;">No updates or offers yet.</p>
+            {% endif %}
+
+            <h2 style="margin-top: 3rem;">Reviews</h2>
+            {% if current_user.is_authenticated %}
+            <div class="review-card" style="background: #f9f9f9; border: 1px solid #eee;">
+                <h3>Leave a Review</h3>
+                <form method="POST">
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label class="form-label" for="rating">Rating</label>
+                        <select name="rating" id="rating" class="form-control" style="width: 100px;" required>
+                            <option value="5">5 Stars</option>
+                            <option value="4">4 Stars</option>
+                            <option value="3">3 Stars</option>
+                            <option value="2">2 Stars</option>
+                            <option value="1">1 Star</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="comment">Your Review</label>
+                        <textarea name="comment" id="comment" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit Review</button>
+                </form>
+            </div>
+            {% else %}
+            <div class="alert alert-warning" style="margin-bottom: 2rem;">
+                Please <a href="{{ url_for('login') }}">log in</a> to leave a review.
+            </div>
+            {% endif %}
+
+            <div style="margin-top: 2rem;">
+                {% for review in reviews %}
+                <div class="review-card">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <strong>{{ review.author.username }}</strong>
+                        <span class="stars">{{ review.rating }} <i class="fa-solid fa-star"></i></span>
+                    </div>
+                    <p style="color: #555;">{{ review.comment }}</p>
+                    <small style="color: #999;">{{ review.created_at.strftime('%Y-%m-%d') }}</small>
+                </div>
+                {% else %}
+                <p>No reviews yet. Be the first to review this business!</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="detail-sidebar">
+            <div class="map-container" id="detail-map"></div>
+            
+            <div class="review-card" style="background: var(--primary-color); color: white;">
+                <h3 style="color: white;"><i class="fa-solid fa-address-card"></i> Contact Info</h3>
+                <ul style="margin-top: 1rem; line-height: 2;">
+                    {% if business.phone %}<li><strong>Phone:</strong> {{ business.phone }}</li>{% endif %}
+                    {% if business.email %}<li><strong>Email:</strong> {{ business.email }}</li>{% endif %}
+                    <li><strong>Address:</strong><br>{{ business.address }}</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if business.lat and business.lng %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var map = L.map('detail-map').setView([{{ business.lat }}, {{ business.lng }}], 15);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        L.marker([{{ business.lat }}, {{ business.lng }}]).addTo(map)
+            .bindPopup('<b>{{ business.name }}</b>').openPopup();
+    });
+</script>
+{% else %}
+<script>
+    document.getElementById('detail-map').style.display = 'none';
+</script>
+{% endif %}
+{% endblock %}

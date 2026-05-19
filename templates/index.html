@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="hero">
+    <div class="container">
+        <h1>Find The Best Businesses in Somalia</h1>
+        <p>Discover top-rated restaurants, hospitals, schools, and services near you.</p>
+        
+        <form action="{{ url_for('index') }}" method="GET" class="search-form">
+            <input type="text" name="q" class="search-input" placeholder="What are you looking for?" value="{{ query }}">
+            <select name="category" class="category-select">
+                <option value="">All Categories</option>
+                <option value="Restaurants" {% if category == 'Restaurants' %}selected{% endif %}>Restaurants</option>
+                <option value="Hospitals" {% if category == 'Hospitals' %}selected{% endif %}>Hospitals</option>
+                <option value="Schools" {% if category == 'Schools' %}selected{% endif %}>Schools (المدارس)</option>
+                <option value="Shops" {% if category == 'Shops' %}selected{% endif %}>Shops</option>
+                <option value="Hotels" {% if category == 'Hotels' %}selected{% endif %}>Hotels</option>
+            </select>
+            <button type="submit" class="btn btn-primary search-btn">
+                <i class="fa-solid fa-search"></i> Search
+            </button>
+        </form>
+    </div>
+</section>
+
+<div class="container">
+    <div class="categories-bar">
+        <a href="{{ url_for('index', category='Restaurants') }}" class="category-pill {% if category == 'Restaurants' %}active{% endif %}">
+            <i class="fa-solid fa-utensils"></i> Restaurants
+        </a>
+        <a href="{{ url_for('index', category='Hospitals') }}" class="category-pill {% if category == 'Hospitals' %}active{% endif %}">
+            <i class="fa-solid fa-hospital"></i> Hospitals
+        </a>
+        <a href="{{ url_for('index', category='Schools') }}" class="category-pill {% if category == 'Schools' %}active{% endif %}">
+            <i class="fa-solid fa-graduation-cap"></i> Schools
+        </a>
+        <a href="{{ url_for('index', category='Shops') }}" class="category-pill {% if category == 'Shops' %}active{% endif %}">
+            <i class="fa-solid fa-store"></i> Shops
+        </a>
+        <a href="{{ url_for('index', category='Hotels') }}" class="category-pill {% if category == 'Hotels' %}active{% endif %}">
+            <i class="fa-solid fa-hotel"></i> Hotels
+        </a>
+    </div>
+
+    <div class="business-section">
+        <h2 style="margin-top: 2rem;">
+            {% if query or category %}
+                Search Results {% if category %}for {{ category }}{% endif %}
+            {% else %}
+                New Listings
+            {% endif %}
+        </h2>
+        
+        {% if businesses %}
+        <div class="business-grid">
+            {% for business in businesses %}
+            <div class="business-card">
+                <div class="business-card-img">
+                    {% if business.image_url %}
+                        <img src="{{ business.image_url }}" alt="{{ business.name }}">
+                    {% else %}
+                        {% if business.category == 'Restaurants' %}<i class="fa-solid fa-utensils"></i>{% endif %}
+                        {% if business.category == 'Hospitals' %}<i class="fa-solid fa-hospital"></i>{% endif %}
+                        {% if business.category == 'Schools' %}<i class="fa-solid fa-graduation-cap"></i>{% endif %}
+                        {% if business.category == 'Shops' %}<i class="fa-solid fa-store"></i>{% endif %}
+                        {% if business.category == 'Hotels' %}<i class="fa-solid fa-hotel"></i>{% endif %}
+                    {% endif %}
+                </div>
+                <div class="business-card-content">
+                    <span class="business-category">{{ business.category }}</span>
+                    <h3 class="business-title">{{ business.name }}</h3>
+                    <div class="business-address">
+                        <i class="fa-solid fa-location-dot" style="margin-top: 4px;"></i>
+                        <span>{{ business.address }}</span>
+                    </div>
+                    <div class="business-card-footer" style="flex-wrap: wrap; gap: 0.5rem;">
+                        <a href="{{ url_for('business_detail', business_id=business.id) }}" class="btn btn-outline" style="flex: 1;">View Details</a>
+                        {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == business.owner_id) %}
+                        <a href="{{ url_for('edit_business', business_id=business.id) }}" class="btn btn-secondary" style="padding: 0.6rem 1rem;">Edit</a>
+                        <form method="POST" action="{{ url_for('delete_business', business_id=business.id) }}" style="display: inline; margin: 0;" onsubmit="return confirm('Are you sure you want to delete this business?');">
+                            <button type="submit" class="btn btn-danger" style="padding: 0.6rem 1rem;">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-danger" style="margin-top: 2rem;">
+            No businesses found matching your criteria. Be the first to <a href="{{ url_for('add_business') }}">add one</a>!
+        </div>
+        {% endif %}
+    </div>
+
+    {% if not query and not category and latest_offers %}
+    <div class="latest-offers-section" style="margin-top: 4rem;">
+        <h2 style="margin-bottom: 2rem;">Latest Offers & Updates</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
+            {% for offer in latest_offers %}
+            <div class="post-card">
+                <span style="font-size: 0.8rem; color: #888;">{{ offer.business.name }} - {{ offer.created_at.strftime('%Y-%m-%d') }}</span>
+                <h3 class="post-title">{{ offer.title }}</h3>
+                <p style="color: #555; margin-bottom: 1rem;">{{ offer.content }}</p>
+                <a href="{{ url_for('business_detail', business_id=offer.business.id) }}" class="btn btn-outline" style="padding: 0.3rem 0.8rem; font-size: 0.9rem;">View Business</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
